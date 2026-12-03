@@ -75,9 +75,11 @@ done
 
 ### 2.4 Connect GitHub with a Databricks Git folder
 1. **Create a GitHub token.** GitHub -> your avatar -> **Settings** -> **Developer settings** -> **Personal access tokens**:
-   - *Fine-grained* (recommended): Repository access = only `UNFC-ADA-DAMO_630_4-Group2_A2`; Permissions -> **Contents: Read and write**.
-   - *or Classic*: scope **`repo`**.
+   - **Jorge (repository owner):** *Fine-grained* token: Resource owner = `JorgeRPMHS`; Repository access = only `UNFC-ADA-DAMO_630_4-Group2_A2`; Permissions -> **Contents: Read and write**. A *Classic* token with scope **`repo`** also works.
+   - **Teammates (collaborators): use a Classic token.** **Tokens (classic)** -> **Generate new token (classic)** -> Note `Databricks DAMO630` -> Expiration after Dec 6 -> tick scope **`repo`** only -> **Generate token**.
    Copy the token (you will not see it again).
+
+   > **Why teammates cannot use a fine-grained token:** a fine-grained token only reaches repositories owned by its *Resource owner*, which can only be **you or an organization you belong to**. This repository belongs to Jorge's personal account, so it never appears in a collaborator's fine-grained token list, even after the invitation is accepted. A classic token with `repo` covers every repository you can access, including those where you are a collaborator. *Still failing?* Check that `https://github.com/JorgeRPMHS/UNFC-ADA-DAMO_630_4-Group2_A2` opens while you are logged in (a 404 means the invitation was not accepted on that GitHub account), and that Jorge sees you under **Settings -> Collaborators** rather than "Pending invite".
 2. **Link it in Databricks.** Your avatar (top right) -> **Settings** -> **Linked accounts** -> **Git integration** -> provider **GitHub** -> **Personal access token** -> enter your GitHub username and paste the token -> **Save**.
 3. **Clone the repo.** Left sidebar -> **Workspace** -> **Users** -> your email folder -> **Create** -> **Git folder** -> URL `https://github.com/JorgeRPMHS/UNFC-ADA-DAMO_630_4-Group2_A2.git` -> **Create Git folder**. It appears as `/Workspace/Users/<your-email>/UNFC-ADA-DAMO_630_4-Group2_A2`.
 
@@ -131,7 +133,7 @@ GRANT USE SCHEMA, SELECT, MODIFY, CREATE TABLE, READ VOLUME, WRITE VOLUME
 Privileges granted on the schema apply to every table and to the `raw_data` volume inside it. Running a `GRANT` that already exists is harmless. Check with `SHOW GRANTS ON SCHEMA workspace.group2_dynamic_speed_limits_hwy401;`.
 
 **Step 4 - Each teammate's own Git folder (team Git rule).**
-1. Each teammate links **their own** GitHub token (2.4, steps 1-2) and clones the repo into **their own** `/Workspace/Users/<teammate-email>/` folder (2.4, step 3).
+1. Each teammate links **their own** GitHub token (2.4, steps 1-2, **classic** token) and clones the repo into **their own** `/Workspace/Users/<teammate-email>/` folder (2.4, step 3). Do **not** clone into `/Workspace/Shared` or use Jorge's Git folder: a Git folder has one active branch for everyone who opens it, so a branch switch or pull by one person changes the notebooks under everyone else. One Git folder per person, all on the same workspace and the same data.
 2. In the Git folder, click the branch name (top) -> **Create branch** -> work on your own branch, for example `nb05-streams` (stream replay) or `nb06-dashboard`.
 3. Commit and push from the same Git dialog, then open a **Pull Request** on GitHub so Jorge can review and merge.
 
