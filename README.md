@@ -1,5 +1,11 @@
 # DAMO630 Group 2 - Dynamic Speed Limits on Highway 401
 
+## Repository contents
+- `download_i5.py`, `download_ontario.py` - Step 0 data downloads (run locally)
+- `NB01`-`NB04` - Databricks notebooks, run in order (exported with outputs)
+- `NB99_verification` - independent checks of NB01-NB04 (29 checks)
+- Notebooks import into Databricks via Workspace > Import > File.
+
 Prototype that recommends a speed limit per segment and time window on Highway 401 (Renforth Dr to Keele St, about 16 km), using real data from a corridor that already runs variable speed limits (WSDOT I-5, Seattle, 2011) and real Ontario data (MTO volumes, truck speeds, Pearson weather).
 
 **Status (Nov 27):** NB01-NB04 complete, run on Databricks and independently verified (NB99: 28 of 29 checks pass; the remaining one is a data note, see below). NB05 (stream replay) and NB06 (dashboard) in progress.
@@ -34,7 +40,7 @@ Then: `zip -r ontario_401.zip ontario_401`
 | `NB01_ingest_aggregate` | Mining Large-Scale Datasets | `loop_5min` | about 15-25 min |
 | `NB02_corridor_table` | (data integration) | `corridor_5min` | a few min |
 | `NB03_features_synthetic` | Synthetic Data Generation | `i5_features`, `i5_synthetic_rain`, `hwy401_hourly_synth`, `hwy401_atri_links`, `hwy401_atri_hourly` | a few min |
-| `NB04_forecast_rules_v2` | (application) | `i5_test_predictions`, `i5_benchmark`, `i5_condition_effects`, `hwy401_recommended`; model file `raw_data/models/i5_speed_model.joblib` | a few min |
+| `NB04_forecast_rules` | (application) | `i5_test_predictions`, `i5_benchmark`, `i5_condition_effects`, `hwy401_recommended`; model file `raw_data/models/i5_speed_model.joblib` | a few min |
 | `NB99_verification` | (quality assurance) | none - prints PASS / CHECK for 29 independent checks | a few min |
 
 All notebooks are rerunnable. NB01 skips days already processed.
