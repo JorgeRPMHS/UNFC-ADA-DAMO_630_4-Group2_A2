@@ -1,0 +1,47 @@
+# ----------------------------------------------------------------------
+# Local-only folders (never pushed)
+# ----------------------------------------------------------------------
+History/
+POC VScode/
+Archive-Notebooks/
+Data/
+Instructions/
+
+# Download-script default output folders (if run from the repo root)
+seattle_i5_2011/
+ontario_401/
+
+# ----------------------------------------------------------------------
+# Python / virtual environments
+# ----------------------------------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# ----------------------------------------------------------------------
+# Local Spark / Delta artifacts
+# ----------------------------------------------------------------------
+spark-warehouse/
+metastore_db/
+derby.log
+_delta_log/
+*.crc
+
+# ----------------------------------------------------------------------
+# OS / editor
+# ----------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+
+# ----------------------------------------------------------------------
+# Large data and model binaries (anywhere, including Data/)
+# ----------------------------------------------------------------------
+*.zip
+*.parquet
+*.joblib
+*.csv
+*.geojson
