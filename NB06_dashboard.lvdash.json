@@ -1,0 +1,952 @@
+{
+  "datasets": [
+    {
+      "name": "585ca23f",
+      "displayName": "kpi_401",
+      "queryLines": [
+        "SELECT\r\n",
+        "  ROUND(AVG(CASE WHEN limit_kmh < 100 THEN 1 ELSE 0 END), 3) AS pct_hours_below_100,\r\n",
+        "  ROUND(AVG(CASE WHEN limit_kmh > 100 THEN 1 ELSE 0 END), 3) AS pct_hours_at_110,\r\n",
+        "  ROUND(SUM(CASE WHEN limit_kmh < 100 THEN volume ELSE 0 END) / SUM(volume), 3) AS pct_vehicles_reduced\r\n",
+        "FROM workspace.group2_dynamic_speed_limits_hwy401.hwy401_recommended"
+      ]
+    },
+    {
+      "name": "d26c9506",
+      "displayName": "limit_by_hour",
+      "queryLines": [
+        "SELECT hour,\r\n",
+        "       CONCAT(direction, ' recommended') AS series,\r\n",
+        "       ROUND(AVG(limit_kmh), 1) AS limit_kmh\r\n",
+        "FROM workspace.group2_dynamic_speed_limits_hwy401.hwy401_recommended\r\n",
+        "WHERE daytype = 'weekday'\r\n",
+        "GROUP BY hour, direction\r\n",
+        "\r\n",
+        "UNION ALL\r\n",
+        "\r\n",
+        "SELECT hour,\r\n",
+        "       'Fixed limit (100 km/h)' AS series,\r\n",
+        "       100 AS limit_kmh\r\n",
+        "FROM workspace.group2_dynamic_speed_limits_hwy401.hwy401_recommended\r\n",
+        "GROUP BY hour"
+      ]
+    },
+    {
+      "name": "e9486af1",
+      "displayName": "segment_hour",
+      "queryLines": [
+        "SELECT CONCAT(regexp_extract(segment, 'IC[ -]?([0-9]+)', 1), ' - ', segment) AS segment_label,\r\n",
+        "       hour,\r\n",
+        "       ROUND(AVG(limit_kmh), 0) AS avg_limit_kmh\r\n",
+        "FROM workspace.group2_dynamic_speed_limits_hwy401.hwy401_recommended\r\n",
+        "WHERE direction = 'EB' AND daytype = 'weekday'\r\n",
+        "GROUP BY segment, hour"
+      ]
+    },
+    {
+      "name": "01285baf",
+      "displayName": "limit_share",
+      "queryLines": [
+        "SELECT direction,\r\n",
+        "       CONCAT(LPAD(CAST(CAST(limit_kmh AS INT) AS STRING), 3, ' '), ' km/h') AS limit_label,\r\n",
+        "       ROUND(100 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY direction), 1) AS pct_hours\r\n",
+        "FROM workspace.group2_dynamic_speed_limits_hwy401.hwy401_recommended\r\n",
+        "GROUP BY direction, limit_kmh"
+      ]
+    },
+    {
+      "name": "cd4c4d8c",
+      "displayName": "i5_benchmark",
+      "queryLines": [
+        "SELECT * FROM workspace.group2_dynamic_speed_limits_hwy401.i5_benchmark"
+      ]
+    },
+    {
+      "name": "d21233ba",
+      "displayName": "i5-mae",
+      "queryLines": [
+        "WITH p AS (SELECT * FROM workspace.group2_dynamic_speed_limits_hwy401.i5_test_predictions)\r\n",
+        "SELECT 'All windows' AS grp,\r\n",
+        "       ROUND(AVG(ABS(target_v85 - pred_persist)), 2) AS next_equals_now,\r\n",
+        "       ROUND(AVG(ABS(target_v85 - pred_final)), 2)   AS our_model\r\n",
+        "FROM p\r\n",
+        "UNION ALL\r\n",
+        "SELECT 'Congested', ROUND(AVG(ABS(target_v85 - pred_persist)), 2), ROUND(AVG(ABS(target_v85 - pred_final)), 2)\r\n",
+        "FROM p WHERE target_v85 < 50\r\n",
+        "UNION ALL\r\n",
+        "SELECT 'Breakdown', ROUND(AVG(ABS(target_v85 - pred_persist)), 2), ROUND(AVG(ABS(target_v85 - pred_final)), 2)\r\n",
+        "FROM p WHERE v85_mph >= 55 AND target_v85 < 45"
+      ]
+    },
+    {
+      "name": "40d4a04e",
+      "displayName": "kpi_i5",
+      "queryLines": [
+        "SELECT\r\n",
+        "  MAX(CASE WHEN metric = 'exact match with WSDOT (%)' THEN value END) / 100 AS exact_match,\r\n",
+        "  MAX(CASE WHEN metric = 'within 5 mph of WSDOT (%)'  THEN value END) / 100 AS within_5mph,\r\n",
+        "  MAX(CASE WHEN metric = 'reduction recall (%)'       THEN value END) / 100 AS recall\r\n",
+        "FROM workspace.group2_dynamic_speed_limits_hwy401.i5_benchmark"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "7682b748",
+      "displayName": "Highway 401",
+      "layout": [
+        {
+          "widget": {
+            "name": "percent-of-hours-at-110-kmh",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "585ca23f",
+                  "fields": [
+                    {
+                      "name": "sum(pct_hours_at_110)",
+                      "expression": "SUM(`pct_hours_at_110`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">% of hours at 110 km/h</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pct_hours_at_110)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "9ee2a880",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 24px;\">**Dynamic speed limits for Highway 401, Renforth Dr to Keele St (2019)**</span></span>"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "3c579e86",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "585ca23f",
+                  "fields": [
+                    {
+                      "name": "sum(pct_hours_below_100)",
+                      "expression": "SUM(`pct_hours_below_100`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">% of hours below 100 km/h</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pct_hours_below_100)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "f60c644a",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "585ca23f",
+                  "fields": [
+                    {
+                      "name": "sum(pct_vehicles_reduced)",
+                      "expression": "SUM(`pct_vehicles_reduced`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">% of vehicles under a reduced limit</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pct_vehicles_reduced)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "26c6a5e0",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d26c9506",
+                  "fields": [
+                    {
+                      "name": "series",
+                      "expression": "`series`"
+                    },
+                    {
+                      "name": "hour",
+                      "expression": "`hour`"
+                    },
+                    {
+                      "name": "avg(limit_kmh)",
+                      "expression": "AVG(`limit_kmh`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">Eastbound limits drop to 80 km/h for most of the working day</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#C89930"
+                ],
+                "lineShape": "smooth"
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  },
+                  "displayName": "Hour of Day",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(limit_kmh)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  },
+                  "displayName": "Recommended Limit (km/h)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "series",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "EB recommended",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "WB recommended",
+                        "color": {
+                          "themeColorType": "selectionColor"
+                        }
+                      },
+                      {
+                        "value": "Fixed limit (100 km/h)",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "eastbound-weekday-where-when-limit-drops",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e9486af1",
+                  "fields": [
+                    {
+                      "name": "sum(avg_limit_kmh)",
+                      "expression": "SUM(`avg_limit_kmh`)"
+                    },
+                    {
+                      "name": "hour",
+                      "expression": "`hour`"
+                    },
+                    {
+                      "name": "segment_label",
+                      "expression": "`segment_label`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">Eastbound weekday: where and when the limit drops</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "segment_label",
+                  "axis": {
+                    "title": "Segment (west → east)"
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "349 - RENFORTH DR IC 349",
+                        "352 - HWY 427 IC 352",
+                        "354 - DIXON RD IC-354-ETOBICOKE",
+                        "356 - ISLINGTON AV IC-356-ETOBICOKE",
+                        "357 - WESTON RD IC-357-NORTH YORK",
+                        "359 - HWY 400 IC-359-NORTH YORK",
+                        "362 - KEELE ST IC-362-NORTH YORK"
+                      ]
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "sum(avg_limit_kmh)",
+                  "displayName": "Recommended limit (km/h)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "share-of-hours-at-each-recommended-limit",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "01285baf",
+                  "fields": [
+                    {
+                      "name": "direction",
+                      "expression": "`direction`"
+                    },
+                    {
+                      "name": "limit_label",
+                      "expression": "`limit_label`"
+                    },
+                    {
+                      "name": "sum(pct_hours)",
+                      "expression": "SUM(`pct_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">Share of hours at each recommended limit</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "limit_label",
+                  "displayName": "Recommended limit",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(pct_hours)",
+                  "displayName": "% of hours",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "direction",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y"
+                    },
+                    "mappings": [
+                      {
+                        "value": "EB",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 2
+                        }
+                      },
+                      {
+                        "value": "WB",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 10,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "dcffcddd",
+      "displayName": "I5_Validation",
+      "layout": [
+        {
+          "widget": {
+            "name": "exact-match-with-wsdots-signs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "40d4a04e",
+                  "fields": [
+                    {
+                      "name": "sum(exact_match)",
+                      "expression": "SUM(`exact_match`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">% exact match with WSDOT's signs</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(exact_match)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "11a3ab97",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "40d4a04e",
+                  "fields": [
+                    {
+                      "name": "sum(within_5mph)",
+                      "expression": "SUM(`within_5mph`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">% within 5 mph of WSDOT</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(within_5mph)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "7e86dfb7",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "40d4a04e",
+                  "fields": [
+                    {
+                      "name": "sum(recall)",
+                      "expression": "SUM(`recall`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">% of real slowdowns caught</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(recall)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "966da61e",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 24px;\">**Validation on Seattle I-5: our limits vs WSDOT's real signs (October 2011)**</span></span>"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "our-model-cuts-error-31-percent-traffic-breaks-down",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d21233ba",
+                  "fields": [
+                    {
+                      "name": "grp",
+                      "expression": "`grp`"
+                    },
+                    {
+                      "name": "sum(next_equals_now)",
+                      "expression": "SUM(`next_equals_now`)"
+                    },
+                    {
+                      "name": "sum(our_model)",
+                      "expression": "SUM(`our_model`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size: 14px;\">Our model cuts breakdown error by 31%</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 9
+                  }
+                ],
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "grp",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y"
+                    }
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "sum(next_equals_now)",
+                      "displayName": "Baseline (\"next = now\")"
+                    },
+                    {
+                      "fieldName": "sum(our_model)",
+                      "displayName": "Our Model"
+                    }
+                  ],
+                  "axis": {
+                    "title": "Average error ( mph )"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "full-benchmark-against-wsdots-posted-limits-i5-october-2011",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "cd4c4d8c",
+                  "fields": [
+                    {
+                      "name": "metric",
+                      "expression": "`metric`"
+                    },
+                    {
+                      "name": "value",
+                      "expression": "`value`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`metric`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\"><span style=\"font-size:14px\">Full benchmark against WSDOT's posted limits (I-5, October 2011)</span></span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "metric",
+                    "columnWidth": 360,
+                    "displayName": "Measure"
+                  },
+                  {
+                    "fieldName": "value",
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      },
+                      "significantFigures": {
+                        "type": "all"
+                      },
+                      "hideGroupSeparator": true
+                    },
+                    "displayName": "Result"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column",
+                    "field": {
+                      "index": 0
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
