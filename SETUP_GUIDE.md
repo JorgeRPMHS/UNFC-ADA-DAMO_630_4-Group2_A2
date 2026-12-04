@@ -93,7 +93,7 @@ done
 
 | Where | What you will see | Why |
 |---|---|---|
-| Cell A.1 | `MISMATCH` next to some package versions | Databricks ships its own runtime; the pins describe the local environment |
+| Cell A.1 | `pyspark ... OK (Databricks build)` | Serverless runs a Databricks Connect build of Spark 4.3.0 (`4.3.0.dev0+databricks.connect...`); same Spark version. Every other line should say `OK`; a `MISMATCH` means Databricks updated its environment, so tell Jorge |
 | Cell A.2 | `Platform  Databricks Serverless`, `Table format  delta`, a `/Volumes/...` `RAW_DIR` and three-part table names | The dual-mode setup working as designed |
 | NB01 / NB02 | a quiet `pip install zipfile-deflate64` | Happens **only** if the `unzip` tool is missing on the serverless image |
 | NB01 | `Done <date>` for 66 days | 64 planned days + 2 extra days inside the third zip (it runs to Jun 14) |
@@ -168,20 +168,20 @@ cd UNFC-ADA-DAMO_630_4-Group2_A2
 
 # with uv (recommended)
 uv venv .venv --python 3.12.3
-uv pip install --python .venv pyspark==4.3.0 pandas==2.3.3 numpy==2.5.5 pyarrow==26.0.1 scipy==1.18.1 \
-    scikit-learn==1.9.1 joblib==1.6.0 matplotlib==3.11.2 seaborn==0.13.2 statsmodels==0.15.0 ipykernel nbconvert
+uv pip install --python .venv pyspark==4.3.0 pandas==2.3.3 numpy==2.3.4 pyarrow==21.0.0 scipy==1.16.3 \
+    scikit-learn==1.7.2 joblib==1.5.2 matplotlib==3.10.6 ipykernel nbconvert
 
 # or with plain pip
 python -m venv .venv
 # Windows: .venv\Scripts\activate        macOS/Linux: source .venv/bin/activate
-pip install pyspark==4.3.0 pandas==2.3.3 numpy==2.5.5 pyarrow==26.0.1 scipy==1.18.1 \
-    scikit-learn==1.9.1 joblib==1.6.0 matplotlib==3.11.2 seaborn==0.13.2 statsmodels==0.15.0 ipykernel nbconvert
+pip install pyspark==4.3.0 pandas==2.3.3 numpy==2.3.4 pyarrow==21.0.0 scipy==1.16.3 \
+    scikit-learn==1.7.2 joblib==1.5.2 matplotlib==3.10.6 ipykernel nbconvert
 
 # register the Jupyter kernel with the exact name the notebooks use
 # Windows: .venv\Scripts\python   macOS/Linux: .venv/bin/python
 .venv/bin/python -m ipykernel install --user --name ada-group2_a2 --display-name "Python (ADA-Group2_A2)"
 ```
-`.venv/` is git-ignored. These are the versions checked by cell A.1 (each notebook checks the subset it uses).
+`.venv/` is git-ignored. These are the versions checked by cell A.1 (each notebook checks the subset it uses), and they are **exactly the versions Databricks Serverless ships** (checked on 2026-12-03), so local and cloud runs fit the same models. seaborn is not used: Serverless does not include it, so the notebooks draw their heatmaps with plain matplotlib.
 
 ### 4.3 Download the data into `Data/raw_data/`
 Run from the repository root (Git Bash on Windows, Terminal on macOS/Linux). The scripts take `--out` and skip files you already have.

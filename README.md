@@ -32,7 +32,7 @@ python -c "import shutil; shutil.make_archive('Data/raw_data/ontario_401', 'zip'
 `Data/raw_data/` must then hold: `2011-05-01_to_2011-05-15.zip`, `2011-05-16_to_2011-05-30.zip`, `2011-05-31_to_2011-06-12.zip`, `2011-10-11_to_2011-10-25.zip`, `2011-10-26_to_2011-10-31.zip`, `WSDOT_ATM.zip`, `CabinetsInfo_and_LoopsInfo.zip`, `CorrectionFactors.zip`, `Seattle_Weather.zip`, `Seattle_Incidents.zip`, `ontario_401.zip`. `Data/` is git-ignored.
 
 ### Step 1a - Local fast-dev mode (VS Code, kernel `Python (ADA-Group2_A2)`)
-- Python 3.12.3, PySpark 4.3.0, pandas 2.3.3, numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, seaborn 0.13.2, statsmodels 0.15.0, Java 21 and, on Windows only, Hadoop `winutils.exe` + `hadoop.dll` (full install steps in `SETUP_GUIDE.md`, Section 4).
+- Python 3.12.3, PySpark 4.3.0, pandas 2.3.3, numpy 2.3.4, pyarrow 21.0.0, scipy 1.16.3, scikit-learn 1.7.2, joblib 1.5.2, matplotlib 3.10.6 (the same versions Databricks Serverless ships, so both platforms fit identical models; seaborn is not needed), Java 21 and, on Windows only, Hadoop `winutils.exe` + `hadoop.dll` (full install steps in `SETUP_GUIDE.md`, Section 4).
 - Machine-specific settings come from OS environment variables: `JAVA_HOME`, `HADOOP_HOME` (Windows only) and optional `SPARK_DRIVER_MEMORY` (default `8g`; use `4g` on 8 GB laptops). Jorge's `J:\Environments` folders are used only as Windows fallbacks when the variable is unset and the folder exists.
 - Each notebook's setup cell (A.2) detects the platform and sets `RAW_DIR = Data/raw_data`, table names `group2_dynamic_speed_limits_hwy401.<table>` and storage as **Parquet** under `Data/spark-warehouse/` (no `delta-spark` release supports PySpark 4.3 yet), plus a local `display()`.
 - Run in order: NB01 (about 11 min) -> NB02 (about 3 min) -> NB03 (about 3 min) -> NB04 (about 3 min) -> NB99 (about 2 min).
@@ -82,9 +82,9 @@ Also: dual-mode setup cell in every notebook; exact assignment header; style-gui
 | NB03 synthetic 401 traffic | 2019 hourly volumes for 7 segments x 2 directions (122,640 rows); annual mean within **-0.7% to +0.6%** of MTO AADT for every segment |
 | NB03 real 401 truck speeds | Eastbound weekday low of **27 km/h at 5 pm** (free flow 88-92 km/h); 7 lanes per direction (express + collector) |
 | NB03 Pearson 2019 weather | Wet 16.6% of hours, snow 7.8%, fog 5.8% (vs about 1.7% wet windows in the Seattle sample) |
-| NB04 forecast (Oct test, 83,385 windows) | MAE "next = now" 1.72 mph, final model 1.72 overall; congested 6.75 vs 7.02; **breakdowns 18.10 vs 25.99 (30.4% lower)**; wet windows: persistence 1.36 vs 1.51 |
-| NB04 synthetic usefulness (Pillar 2) | **TSTR** (4,584 synthetic rows) 2.22 vs **TRTR** on the 2,292 source rows 2.45 (ratio 0.91) and on all 3,060 real rainy rows 2.02; augmentation lift on wet windows +0.5% |
-| NB04 benchmark vs WSDOT (limit posted 15 min later, 73,419 windows) | **83.0% exact, 93.7% within 5 mph, 97.5% within 10 mph**; reduction precision 85.7%, recall 89.5%, F1 87.6%; 43.7% of 2,063 WSDOT reduction onsets already flagged |
+| NB04 forecast (Oct test, 83,385 windows) | MAE "next = now" 1.72 mph, final model 1.72 overall; congested 6.75 vs 7.02; **breakdowns 18.26 vs 25.99 (29.8% lower)**; wet windows: persistence 1.36 vs 1.53 |
+| NB04 synthetic usefulness (Pillar 2) | **TSTR** (4,584 synthetic rows) 2.33 vs **TRTR** on the 2,292 source rows 2.40 (ratio 0.97) and on all 3,060 real rainy rows 1.99; augmentation lift on wet windows +1.4% |
+| NB04 benchmark vs WSDOT (limit posted 15 min later, 73,419 windows) | **83.1% exact, 93.6% within 5 mph, 97.4% within 10 mph**; reduction precision 85.9%, recall 89.3%, F1 87.5%; 43.4% of 2,063 WSDOT reduction onsets already flagged |
 | NB04 fixed-limit case | Fixed 60 mph: real speed 15+ mph below it in 13.3% of windows |
 | NB04 condition effects (real I-5) | Incident: speed 6.4% below normal, congestion 29.3% vs 11.2% (2.6x); blocking incident: 7.6% below normal; off-peak rain: no measurable effect (no peak-hour rain in sample) |
 | NB04 401 recommendation (2019) | 54.9% of segment-hours below 100 km/h, 26.9% above (110); **71.3% of vehicles** under a reduced limit; expected speed 30+ km/h below the fixed 100 in 24.4% of hours |
