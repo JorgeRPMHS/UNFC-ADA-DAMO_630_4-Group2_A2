@@ -4,7 +4,7 @@ Prototype that recommends a speed limit per segment and time window on Highway 4
 
 > **For step-by-step Databricks setup, teammate workspace sharing, and local installation, see [`SETUP_GUIDE.md`](SETUP_GUIDE.md).**
 
-**Status (Dec 3, 2026):** NB01-NB04 and NB99 run end to end in **both** modes (local VS Code and Databricks Serverless); NB05 (stream replay, Module 5) runs end to end locally and is ready for its first Databricks test. The local run reproduces the original Databricks numbers for NB01-NB02 exactly; NB99 passes **62 of 62** independent checks (49 for NB01-NB04, 13 for NB05). NB06 (dashboard) is next.
+**Status (Dec 3, 2026):** NB01-NB06 and NB99 run end to end in **both** modes (local VS Code and Databricks Serverless); NB05 (stream replay, Module 5) runs end to end locally and is ready for its first Databricks test. The local run reproduces the original Databricks numbers for NB01-NB02 exactly; NB99 passes **62 of 62** independent checks (49 for NB01-NB04, 13 for NB05). NB06 (dashboard) is next.
 
 ## How to run
 
@@ -50,9 +50,13 @@ python -c "import shutil; shutil.make_archive('Data/raw_data/ontario_401', 'zip'
 | `NB03_features_synthetic.ipynb` | **Module 4 - Synthetic Data Generation** (Pillars 1 and 3) | `i5_features`, `i5_synthetic_rain`, `i5_synthetic_config`, `hwy401_hourly_synth`, `hwy401_atri_links`, `hwy401_atri_hourly` | about 3 min |
 | `NB04_forecast_rules.ipynb` | Module 2 (ML analytics, visualization), Module 4 (Pillar 2 - TSTR), Module 5 bridge | `i5_test_predictions`, `i5_benchmark`, `i5_condition_effects`, `hwy401_recommended`; model `raw_data/models/i5_speed_model.joblib` | about 3 min |
 | `NB05_stream_replay.ipynb` | **Module 5 - Mining Data Streams** (stream model, HyperLogLog, decaying windows, reservoir sampling), Spark Structured Streaming | `i5_stream_decisions`, `i5_stream_metrics`, `i5_stream_hll`; replay files `raw_data/_stream_in/october_replay/`, checkpoints `raw_data/_stream_chk/i5_replay/` | about 4 min |
+| `NB06_dashboard` | Business-oriented visualisation | none - queries behind the AI/BI dashboard; dashboard file `NB06_dashboard.lvdash.json` | under a minute |
 | `NB99_verification.ipynb` | Quality assurance | none - 62 independent PASS / CHECK checks (NB01-NB05) | about 2 min |
 
 All notebooks are rerunnable; NB01 skips days already processed; NB05 resets its replay files, checkpoints and output tables before each replay.
+
+### Step 3 - Dashboard
+To recreate the AI/BI dashboard: Workspace > Import > `NB06_dashboard.lvdash.json`, then Publish. It reads the NB04 tables, so run NB01-NB04 first.
 
 ## Improvements in this version (approved changes L1-L5 and decision D14)
 
@@ -96,6 +100,7 @@ Also: dual-mode setup cell in every notebook; exact assignment header; style-gui
 | NB05 timeliness and stability | Tick latency p50 about 5 ms, p99 under 10 ms vs a 300,000 ms (5-minute) budget; sign changes 1.15 per gantry-hour vs WSDOT 0.83, but only 23% larger than 5 mph (WSDOT 51%) |
 | NB05 Module 5 techniques | HyperLogLog: 0.48% mean daily error with 13 KB (rsd 0.01), 4.65% with 416 B, vs 2.2 MB and growing for exact counting; decaying window lambda = 0.3 confirmed a breakdown in 15 min without the false recovery of a 15-min rolling mean; reservoir k = 500 representative (all KS p > 0.2) |
 | NB05 401 dry run (Tue Jan 29, 2019, snow) | Hour-by-hour `recommend_401()` = NB04 for all 336 segment-hours; 0 smoothing violations; snow and visibility rules active; a non-snow hour jumps to 110 km/h (needs a weather hold time) |
+| NB06 dashboard | Page 1 (Highway 401): **55.1%** of segment-hours below 100 km/h, **71.5%** of vehicles under a reduced limit, **26.9%** of hours at 110 km/h; eastbound at 80 km/h for most of the weekday. Page 2 (I-5 validation): **83.0%** exact match, **93.7%** within 5 mph, **89.4%** of WSDOT slowdowns caught; breakdown error **31% lower** than "next = now" |
 
 ## Assumptions and data notes (for the report)
 - WSDOT `LocalSpeed` is concentrated at 65 mph (free-flow median 65 at all 15 gantries; rare values up to 70), so the I-5 data mainly describes speed **reductions**, not speeds above 65 mph.

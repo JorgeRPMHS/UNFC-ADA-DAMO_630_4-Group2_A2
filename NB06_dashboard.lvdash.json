@@ -630,7 +630,7 @@
           },
           "position": {
             "x": 0,
-            "y": 1,
+            "y": 0,
             "width": 4,
             "height": 3
           }
@@ -682,7 +682,7 @@
           },
           "position": {
             "x": 4,
-            "y": 1,
+            "y": 0,
             "width": 4,
             "height": 3
           }
@@ -734,32 +734,9 @@
           },
           "position": {
             "x": 8,
-            "y": 1,
+            "y": 0,
             "width": 4,
             "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "966da61e",
-            "spec": {
-              "widgetType": "text",
-              "version": 1,
-              "encodings": {
-                "text": {
-                  "lines": [
-                    "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 24px;\">**Validation on Seattle I-5: our limits vs WSDOT's real signs (October 2011)**</span></span>"
-                  ],
-                  "fields": []
-                }
-              }
-            }
-          },
-          "position": {
-            "x": 0,
-            "y": 0,
-            "width": 12,
-            "height": 1
           }
         },
         {
@@ -849,7 +826,7 @@
           },
           "position": {
             "x": 0,
-            "y": 4,
+            "y": 3,
             "width": 6,
             "height": 6
           }
@@ -933,7 +910,7 @@
           },
           "position": {
             "x": 6,
-            "y": 4,
+            "y": 3,
             "width": 6,
             "height": 6
           }
