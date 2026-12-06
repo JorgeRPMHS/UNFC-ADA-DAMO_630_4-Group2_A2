@@ -4,7 +4,7 @@ Prototype that recommends a speed limit per segment and time window on Highway 4
 
 > **For step-by-step Databricks setup, teammate workspace sharing, and local installation, see [`SETUP_GUIDE.md`](SETUP_GUIDE.md).**
 
-**Status (Dec 3, 2026):** NB01-NB06 and NB99 run end to end in **both** modes (local VS Code and Databricks Serverless); NB05 (stream replay, Module 5) runs end to end locally and is ready for its first Databricks test. The local run reproduces the original Databricks numbers for NB01-NB02 exactly; NB99 passes **62 of 62** independent checks (49 for NB01-NB04, 13 for NB05). NB06 (dashboard) is next.
+**Status (Dec 6, 2026):** NB01-NB06 and NB99 run end to end in **both** modes (local VS Code and Databricks Serverless). All numbers in this README and in the notebooks' text come from the **official Databricks Serverless run**, where NB99 passes **62 of 62** independent checks (49 for NB01-NB04, 13 for NB05). A local run on the same library versions reproduces them except for the last decimals of NB04's model-dependent figures (for example 54.9% vs 55.1% of hours below 100 km/h) and the latency figures, which depend on the machine.
 
 ## How to run
 
@@ -64,8 +64,8 @@ To recreate the AI/BI dashboard: Workspace > Import > `NB06_dashboard.lvdash.jso
 | --- | --- | --- |
 | L1 | NB02 carries the **hourly** Boeing Field temperature and wind forward for at most 55 min on a complete 5-minute grid; **rain is never carried** (it is an accumulation) | Temperature coverage 9.5% -> 99.4% of windows; copula input 213 -> **2,292** real rainy rows |
 | L2 | NB03 uses two independent random streams (`rng_copula`, `rng_401`) from `RANDOM_STATE = 42` | Copula changes can no longer move the 401 volumes (checked in NB99) |
-| L3 | NB04 uses one `recommend_401()` for the headline and every sensitivity scenario (caps and smoothing included) | Sensitivity baseline = headline (54.9%, asserted); the snow factor turns out to have no effect on the KPI |
-| L4 | NB99: WSDOT 30 mph accepted as a documented operator override (count and share printed); expected values re-synced; new checks for L1-L3, L5, Pillar 3 | 49 of 49 PASS |
+| L3 | NB04 uses one `recommend_401()` for the headline and every sensitivity scenario (caps and smoothing included) | Sensitivity baseline = headline (55.1%, asserted); the snow factor turns out to have no effect on the KPI |
+| L4 | NB99: WSDOT 30 mph accepted as a documented operator override (count and share printed); expected values re-synced; new checks for L1-L3, L5, Pillar 3 | 49 of 49 PASS for NB01-NB04 (62 of 62 with the 13 NB05 checks) |
 | L5 | `SEED` -> `RANDOM_STATE = 42`; missing-truck-speed fallback; pandas `groupby().apply` FutureWarnings fixed; ANSI-safe `try_cast` / `try_to_timestamp` everywhere | Identical behaviour on local Spark 4.3 (ANSI on) and Databricks |
 | D14 | Temperature removed from the **forecast** features (kept in the data and the copula) | With complete temperature the model learned a May-June season proxy (overall MAE 1.79 vs 1.72); without it the model ties persistence and wins on congestion |
 
@@ -75,7 +75,7 @@ Also: dual-mode setup cell in every notebook; exact assignment header; style-gui
 - **I-5 (learning and validation):** May 1 - Jun 12, 2011 (train) and Oct 11-31, 2011 (test), the rainiest months in the six-month dataset. Corridor = 15 WSDOT sign gantries, I-5 northbound, milepost 157.2-164.5 (about 11.7 km).
 - **Highway 401 (application):** 7 MTO segments, LHRS 47672 (Renforth Dr, IC 349) to 47656 (Keele St, IC 362), 15.8 km, year 2019 (most recent pre-COVID year).
 
-## Results (verified by NB99, local run Dec 3, 2026)
+## Results (official Databricks Serverless run, Dec 2026; verified by NB99, 62 of 62 PASS)
 | Step | Result |
 | --- | --- |
 | NB01 | 66 days (May 1 - Jun 14, Oct 11-31), 3,015 detectors, **53,272,089** 5-minute records from **777.2 million** valid 20-second readings; 97.3% valid within kept records; every day 96.7-97.6% complete |
@@ -87,20 +87,20 @@ Also: dual-mode setup cell in every notebook; exact assignment header; style-gui
 | NB03 synthetic 401 traffic | 2019 hourly volumes for 7 segments x 2 directions (122,640 rows); annual mean within **-0.7% to +0.6%** of MTO AADT for every segment |
 | NB03 real 401 truck speeds | Eastbound weekday low of **27 km/h at 5 pm** (free flow 88-92 km/h); 7 lanes per direction (express + collector) |
 | NB03 Pearson 2019 weather | Wet 16.6% of hours, snow 7.8%, fog 5.8% (vs about 1.7% wet windows in the Seattle sample) |
-| NB04 forecast (Oct test, 83,385 windows) | MAE "next = now" 1.72 mph, final model 1.72 overall; congested 6.75 vs 7.02; **breakdowns 18.26 vs 25.99 (29.8% lower)**; wet windows: persistence 1.36 vs 1.53 |
-| NB04 synthetic usefulness (Pillar 2) | **TSTR** (4,584 synthetic rows) 2.33 vs **TRTR** on the 2,292 source rows 2.40 (ratio 0.97) and on all 3,060 real rainy rows 1.99; augmentation lift on wet windows +1.4% |
-| NB04 benchmark vs WSDOT (limit posted 15 min later, 73,419 windows) | **83.1% exact, 93.6% within 5 mph, 97.4% within 10 mph**; reduction precision 85.9%, recall 89.3%, F1 87.5%; 43.4% of 2,063 WSDOT reduction onsets already flagged |
+| NB04 forecast (Oct test, 83,385 windows) | MAE "next = now" 1.72 mph, final model 1.72 overall; congested 6.71 vs 7.02 (4.5% lower); **breakdowns 17.97 vs 25.99 (30.9% lower)**; wet windows: persistence 1.36 vs 1.52 |
+| NB04 synthetic usefulness (Pillar 2) | **TSTR** (4,584 synthetic rows) 2.39 vs **TRTR** on the 2,292 source rows 2.40 (ratio 0.99) and on all 3,060 real rainy rows 1.99; adding synthetic rows makes the wet-window error slightly worse (+1.8%, 1.49 -> 1.51), so the production model is real-data-only |
+| NB04 benchmark vs WSDOT (limit posted 15 min later, 73,419 windows) | **83.0% exact, 93.7% within 5 mph, 97.5% within 10 mph**; reduction precision 85.5%, recall 89.4%, F1 87.4%; 43.7% of 2,063 WSDOT reduction onsets already flagged |
 | NB04 fixed-limit case | Fixed 60 mph: real speed 15+ mph below it in 13.3% of windows |
 | NB04 condition effects (real I-5) | Incident: speed 6.4% below normal, congestion 29.3% vs 11.2% (2.6x); blocking incident: 7.6% below normal; off-peak rain: no measurable effect (no peak-hour rain in sample) |
-| NB04 401 recommendation (2019) | 54.9% of segment-hours below 100 km/h, 26.9% above (110); **71.3% of vehicles** under a reduced limit; expected speed 30+ km/h below the fixed 100 in 24.4% of hours |
+| NB04 401 recommendation (2019) | **55.1%** of segment-hours below 100 km/h, 26.9% above (110); **71.5% of vehicles** under a reduced limit; expected speed 30+ km/h below the fixed 100 in 24.2% of hours; weather drives 16.7% of hours |
 | NB04 401 bottlenecks (real truck speeds) | EB PM peak 22-33 km/h on all segments; EB AM worst at Renforth / Hwy 427 (26-31 km/h, 7-8 am); WB west end rarely below about 70 km/h |
-| NB04 sensitivity | Hours below 100 km/h: 48.1-73.0% across free-flow assumption 120-100 km/h (dominant); 54.9-59.2% across wet factor 1.00-0.90; snow factor no effect (snow hours capped at 90 km/h) |
+| NB04 sensitivity | Hours below 100 km/h: 48.1-73.0% across free-flow assumption 120-100 km/h (dominant); 55.1-59.4% across wet factor 1.00-0.90; snow factor no effect (snow hours capped at 90 km/h) |
 | NB05 stream replay (Oct 11-31 as 21 daily micro-batches) | **84,075** decisions (one per arriving window, incl. 690 without a 15-minute target) in one pass; `trigger(availableNow=True)` + `foreachBatch`; engine state never above **195** values (13 timestamps x 15 gantries) |
-| NB05 stream-vs-batch parity | **100%** identical features, forecasts and limits on the 83,385 shared windows; streamed WSDOT benchmark = NB04 (83.1% / 93.6% / 43.4% early onsets) |
-| NB05 timeliness and stability | Tick latency p50 about 5 ms, p99 under 10 ms vs a 300,000 ms (5-minute) budget; sign changes 1.15 per gantry-hour vs WSDOT 0.83, but only 23% larger than 5 mph (WSDOT 51%) |
+| NB05 stream-vs-batch parity | **100%** identical features, forecasts and limits on the 83,385 shared windows; streamed WSDOT benchmark = NB04 (83.0% / 93.7% / 43.7% early onsets) |
+| NB05 timeliness and stability | Tick latency p50 / p95 / p99 159.2 / 264.4 / 315.4 ms (max 490.7 ms) on Databricks Serverless vs a 300,000 ms (5-minute) budget: 951x headroom, 0 ticks over; throughput 84 windows/s scoring, 73 windows/s end to end; sign changes 1.13 per gantry-hour vs WSDOT 0.83, but only 23.8% larger than 5 mph (WSDOT 51.0%) |
 | NB05 Module 5 techniques | HyperLogLog: 0.48% mean daily error with 13 KB (rsd 0.01), 4.65% with 416 B, vs 2.2 MB and growing for exact counting; decaying window lambda = 0.3 confirmed a breakdown in 15 min without the false recovery of a 15-min rolling mean; reservoir k = 500 representative (all KS p > 0.2) |
 | NB05 401 dry run (Tue Jan 29, 2019, snow) | Hour-by-hour `recommend_401()` = NB04 for all 336 segment-hours; 0 smoothing violations; snow and visibility rules active; a non-snow hour jumps to 110 km/h (needs a weather hold time) |
-| NB06 dashboard | Page 1 (Highway 401): **55.1%** of segment-hours below 100 km/h, **71.5%** of vehicles under a reduced limit, **26.9%** of hours at 110 km/h; eastbound at 80 km/h for most of the weekday. Page 2 (I-5 validation): **83.0%** exact match, **93.7%** within 5 mph, **89.4%** of WSDOT slowdowns caught; breakdown error **31% lower** than "next = now" |
+| NB06 dashboard | Page 1 (Highway 401): **55.1%** of segment-hours below 100 km/h, **71.5%** of vehicles under a reduced limit, **26.9%** of hours at 110 km/h; eastbound at 80 km/h for most of the weekday. Page 2 (I-5 validation): **83.0%** exact match, **93.7%** within 5 mph, **89.4%** of WSDOT slowdowns caught; breakdown error **30.9% lower** than "next = now" (17.97 vs 25.99 mph) |
 
 ## Assumptions and data notes (for the report)
 - WSDOT `LocalSpeed` is concentrated at 65 mph (free-flow median 65 at all 15 gantries; rare values up to 70), so the I-5 data mainly describes speed **reductions**, not speeds above 65 mph.
